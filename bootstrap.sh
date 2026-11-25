@@ -47,8 +47,8 @@ STEPS=(
   "local-bin|||local-bin/ scripts to ~/.local/bin"
   "omarchy-bin|||omarchy/bin and omarchy/systemd (second Z.ai account usage)"
   "omarchy-shell|||shell plugins, omarchy/shell/, neutral-dark theme"
+  "dictation|||superwhisper as the dictation backend, Offline Lite mode"
   "hw-monitors||hw|hardware/hypr/monitors.lua (scale 2)"
-  "hw-voxtype||hw|hardware/voxtype GPU drop-in, voxtype as the dictation backend"
 )
 
 usage() {
@@ -651,40 +651,42 @@ step_hw_monitors() {
   return 0
 }
 
-step_hw_voxtype() {
-  local unit=~/.config/systemd/user/voxtype.service backend=""
-  CHANGED=0
-  if ! command -v voxtype >/dev/null; then
-    say "  skipped    voxtype not installed"
+step_dictation() {
+  local backend="" mode="" lite=""
+  if ! command -v omarchy-install-dictation-superwhisper >/dev/null; then
+    note "No omarchy-install-dictation-superwhisper on this Omarchy; set up Superwhisper by hand."
     return 0
   fi
-  # Drop-in first, so the stock installer starts the service with it.
-  place 644 "$REPO/hardware/voxtype/gpu.conf" ~/.config/systemd/user/voxtype.service.d/gpu.conf
-  if command -v omarchy-default-dictation >/dev/null; then
-    backend=$(omarchy-default-dictation 2>/dev/null) || true
+  backend=$(omarchy-default-dictation 2>/dev/null) || true
+  if [[ $backend == superwhisper ]] && command -v superwhisper >/dev/null; then
+    say "  unchanged  dictation backend is superwhisper"
   else
-    backend=unknown
+    # The stock installer adds the package if missing, runs the per-user
+    # setup, sets Ctrl+Alt+Space and switches the backend. --background keeps
+    # it from opening the settings window.
+    run --no-stdin omarchy-install-dictation-superwhisper --background ||
+      note "omarchy-install-dictation-superwhisper failed; run it again by hand."
   fi
-  if [[ $backend == voxtype && -e $unit ]]; then
-    say "  unchanged  dictation backend is voxtype"
-  elif command -v omarchy-install-dictation-voxtype >/dev/null; then
-    # Fresh 4.5 installs default to Superwhisper. The stock installer writes
-    # the unit, enables it and switches the backend with omarchy-dictation-use.
-    # It downloads a model, so a failure must not stop the remaining steps.
-    run --no-stdin omarchy-install-dictation-voxtype ||
-      note "omarchy-install-dictation-voxtype failed; run it again by hand."
+  if ! command -v superwhisper >/dev/null; then
+    ((APPLY)) && note "superwhisper is not on PATH; check the install."
+    ((APPLY)) || say "  would set  Superwhisper to Offline Lite once it is installed"
+    return 0
+  fi
+  # Offline Lite (Parakeet v3) covers uk, ru and en; Offline (Cohere
+  # Transcribe) has neither uk nor ru.
+  mode=$(timeout 20 superwhisper models show </dev/null | jq -r '.processing') || mode=""
+  lite=$(timeout 20 superwhisper models show </dev/null |
+    jq -r '.models[] | select(.id == "transcription") | .download.state') || lite=""
+  if [[ $mode == offline_lite ]]; then
+    say "  unchanged  superwhisper processing is offline_lite"
+  elif [[ $lite == installed ]]; then
+    run --no-stdin timeout 20 superwhisper models select offline_lite ||
+      note "superwhisper models select offline_lite failed; run it again by hand."
   else
-    [[ -e $unit ]] || run --no-stdin voxtype setup systemd
-    [[ $backend == unknown ]] ||
-      note "No omarchy-install-dictation-voxtype on this Omarchy; select voxtype as the dictation backend by hand."
+    run --no-stdin superwhisper models download transcription ||
+      note "superwhisper models download transcription failed; run it again by hand."
+    note "Superwhisper is downloading Parakeet v3 (about 490 MB); when it is done, run ./bootstrap.sh --apply --only dictation to select Offline Lite."
   fi
-  pacman -Q superwhisper-bin >/dev/null 2>&1 &&
-    note "superwhisper-bin is installed; remove it with: omarchy-remove-dictation-superwhisper"
-  if ((CHANGED)) && { ((!APPLY)) || [[ -e $unit ]]; }; then
-    run systemctl --user daemon-reload
-    run systemctl --user restart voxtype
-  fi
-  note "voxtype GPU index 1 is this laptop's order; check with 'vulkaninfo --summary'."
 }
 
 # ---- main ------------------------------------------------------------------

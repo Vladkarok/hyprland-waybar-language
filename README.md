@@ -377,22 +377,6 @@ Scale 2 for every monitor without a panel choice. Copy to
 `~/.config/hypr/monitors.lua`. Change `omarchy_monitor_scale` for another
 panel, or leave Omarchy's default and set the scale from the monitor panel.
 
-#### `hardware/voxtype/gpu.conf`
-
-Drop-in for the voxtype user service that pins Vulkan and GPU device index 1
-(`VOXTYPE_VULKAN_DEVICE=1`, `VOXTYPE_GPU_DEVICE=1`). The index depends on the
-GPU order; check it with `vulkaninfo --summary`.
-
-A fresh Omarchy 4.5 install makes Superwhisper the dictation backend. Omarchy's `omarchy-install-dictation-voxtype` writes the voxtype unit, enables it and switches the backend to voxtype, so install the drop-in first. It copies Omarchy's default `~/.config/voxtype/config.toml` only when that file is missing. This repo does not track a voxtype config, so a fresh machine starts from that default.
-
-```bash
-install -Dm644 hardware/voxtype/gpu.conf ~/.config/systemd/user/voxtype.service.d/gpu.conf
-omarchy-install-dictation-voxtype </dev/null   # unit, service, backend; reloads Hyprland
-omarchy-remove-dictation-superwhisper          # only if superwhisper-bin is installed
-# after later drop-in changes:
-systemctl --user daemon-reload && systemctl --user restart voxtype
-```
-
 #### `hardware/looking-glass/`
 
 Looking Glass into the Windows 11 libvirt VM through the kvmfr shared-memory
@@ -513,7 +497,7 @@ It runs the per-directory installs above in order: the sudo steps first
 (`packages`, `local-patched-repo`, `etc-sysctl`, `snapper`, and with
 `--with-hardware` `hw-looking-glass`), then `hypr`, `terminals`,
 `shell`, `env`, `mise`, `applications`, `local-bin`, `omarchy-bin`,
-`omarchy-shell` and `hw-monitors`, `hw-voxtype`. It is safe to re-run. A
+`omarchy-shell`, `dictation` and `hw-monitors`. It is safe to re-run. A
 target that matches the repo is left alone; one that differs is saved as
 `<target>.bak.<timestamp>` first. `~/.config/omarchy/shell.json` is only
 written when it is missing, because the shell rewrites it; when it differs, the run says so and prints the command that takes the repo copy. Templates
@@ -578,7 +562,6 @@ installer, so a fresh install recreates them:
   `omarchy-install-browser`.
 - `~/.config/hypr/hypridle.conf`, `hyprlock.conf`: left over from Omarchy 3;
   neither program is installed on 4.x.
-- `~/.config/systemd/user/voxtype.service`: written by `voxtype setup systemd`, which `omarchy-install-dictation-voxtype` runs.
 - `~/.local/share/applications/anydesk.desktop`: written by the AnyDesk hook in
   `anydesk/`. `typora.desktop`, `windows-vm.desktop`, `battlenet.desktop`,
   `Docker.desktop`, the web apps and the 28-byte hidden entries: written by

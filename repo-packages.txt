@@ -40,7 +40,7 @@ zsh                         # shell/
 grok-bot
 omazed                      # Zed theme sync, writes ~/.config/omarchy/hooks/theme-set
 owe-lockfeed                # OWE wallpaper engine lock feed, pulls in owe
-voxtype-bin                 # dictation, see hardware/voxtype/
+superwhisper-bin            # dictation, see the bootstrap dictation step
 quickshell-debug            # debug build of the shell, for crash reports
 
 # Gaming and Wine
