@@ -40,16 +40,18 @@ then `omarchy update`.
 
 ### `hyprland/`
 
-Omarchy's hyprland 0.57.2-2 recipe rebuilt as `0.57.2-2.1` with two local patches:
+Omarchy's hyprland 0.57.2-7 recipe rebuilt as `0.57.2-7.1` with two local patches:
 
 - `0001-hyprland-seat-keyboard-v8-core.patch`: keeps the keyboard layout and
   modifiers consistent across keyboards on the seat.
 - `0002-hyprland-resume-schedule-frame.patch`: repaints outputs after resume.
 
-The other three patches (`nvidia-egl-teardown`, `wl-output-global-grace`,
-`monitor-rule-vrr`) are Omarchy's own. Neither local patch is in upstream
+The other four patches (`nvidia-egl-teardown`, `wl-output-global-grace`,
+`monitor-rule-vrr`, `held-pointer-without-keyboard-focus`) are Omarchy's own. Neither local patch is in upstream
 v0.57.2, so when Omarchy moves to a new version, rebase the PKGBUILD on its
-recipe and keep both patches.
+recipe and keep both patches. Also rebuild when Omarchy rebuilds its hyprland
+against a new library soname (hyprgraphics 0.7.0 did this): the old local build
+blocks `omarchy update` with "breaks dependency 'libhyprgraphics.so=…'".
 
 ```bash
 cd hyprland && makepkg -s

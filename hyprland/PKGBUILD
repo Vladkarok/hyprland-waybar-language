@@ -5,8 +5,8 @@
 
 pkgname=(hyprland hyprpm)
 pkgver=0.57.2
-# Local: Omarchy's 0.57.2-4 plus the seat-keyboard and resume patches
-pkgrel=4.1
+# Local: Omarchy's 0.57.2-7 plus the seat-keyboard and resume patches
+pkgrel=7.1
 pkgdesc='a highly customizable dynamic tiling Wayland compositor'
 # Built for x86_64 too, so PCs get the patches below and move with the titlebars plugin: see README.md
 arch=(x86_64 aarch64)
@@ -74,12 +74,14 @@ source=("$_archive.tar.gz::$url/releases/download/v$pkgver/source-v$pkgver.tar.g
         nvidia-egl-teardown.patch
         wl-output-global-grace.patch
         monitor-rule-vrr.patch
+        held-pointer-without-keyboard-focus.patch
         0001-hyprland-seat-keyboard-v8-core.patch
         0002-hyprland-resume-schedule-frame.patch)
 sha256sums=('34dbec0738ab88c8228caf89385662688ab1601ea58fbe5c60a6b6ab383db46d'
             '26d62139b8ae55e286bcdff1838a6bc01a021d8f1039b40b8fa523df83f61610'
             '8fa0f57dc1b3246ab4e30ae81419150f4af7767fb31e739e36c824c6d99fab73'
             'c14fb0ec02d97100bcfa4e5c8daaf524972fa5c665e04960619744ba01c73c39'
+            '87b9af2452d79ff23c88864dabab962ac361dda8c8e18a2c3bf5289e19cbe9b0'
             '485bc8d48fddaa997fcd366f50c15117241639700f681253c1e1383cffb62286'
             '61153d07ce4aa3c5b4e86acdffdbda7420214d1dd551f0d95d9ebf185c22afb6')
 
@@ -93,12 +95,15 @@ prepare() {
 	patch -Np1 --fuzz=0 -i "$srcdir/wl-output-global-grace.patch"
 	# A reload ignored a monitor rule's vrr unless something else about the rule changed
 	patch -Np1 --fuzz=0 -i "$srcdir/monitor-rule-vrr.patch"
-	sed -i -e '/^release:/{n;s/-D/-DCMAKE_SKIP_RPATH=ON -D/}' Makefile
-	sed -i -e '/find_package.glaze/s/7...<8 //' {.,hyprpm,start}/CMakeLists.txt
+	# A pressed surface lost the pointer once it left the surface whenever nothing
+	# held keyboard focus, so a drag from a layer over an empty workspace died
+	patch -Np1 --fuzz=0 -i "$srcdir/held-pointer-without-keyboard-focus.patch"
 	# Local: keep the seat keyboard and its layout group/modifiers across devices
 	patch -Np1 --fuzz=0 -i "$srcdir/0001-hyprland-seat-keyboard-v8-core.patch"
 	# Local: repaint outputs when the session is reactivated (stale frame after S3 resume)
 	patch -Np1 --fuzz=0 -i "$srcdir/0002-hyprland-resume-schedule-frame.patch"
+	sed -i -e '/^release:/{n;s/-D/-DCMAKE_SKIP_RPATH=ON -D/}' Makefile
+	sed -i -e '/find_package.glaze/s/7...<8 //' {.,hyprpm,start}/CMakeLists.txt
 }
 
 build() {
