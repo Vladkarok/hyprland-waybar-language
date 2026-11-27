@@ -40,7 +40,7 @@ then `omarchy update`.
 
 ### `hyprland/`
 
-Omarchy's hyprland 0.57.2-7 recipe rebuilt as `0.57.2-7.1` with two local patches:
+Omarchy's hyprland 0.57.2-7 recipe rebuilt as `0.57.2-7.2` with two local patches:
 
 - `0001-hyprland-seat-keyboard-v8-core.patch`: keeps the keyboard layout and
   modifiers consistent across keyboards on the seat.
@@ -54,8 +54,12 @@ against a new library soname (hyprgraphics 0.7.0 did this): the old local build
 blocks `omarchy update` with "breaks dependency 'libhyprgraphics.so=…'".
 
 ```bash
-cd hyprland && makepkg -s
+cd hyprland && makepkg -sCf
 ```
+
+Always build with `-C`. A leftover `src/` keeps CMake's cached library versions, and
+Hyprland bakes them into the hash plugins check: a build that reused the 4.1 tree
+reported hyprgraphics 0.6 and the titlebars plugin refused to load ("Version mismatch").
 
 Build output is gitignored. Publish `hyprland-*.pkg.tar.zst` and
 `hyprpm-*.pkg.tar.zst` together.

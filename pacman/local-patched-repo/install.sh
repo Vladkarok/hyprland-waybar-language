@@ -7,7 +7,7 @@
 #   install.sh              # newest packages built in ../../hyprland and ../../remmina
 #   install.sh <dir|pkg>... # packages from these directories or files instead
 #
-# Build the packages first with `makepkg -s` in hyprland/ and remmina/.
+# Build the packages first with `makepkg -sC` in hyprland/ and remmina/.
 
 set -euo pipefail
 
@@ -69,7 +69,7 @@ done
 if ((${#missing[@]})); then
   echo "No built package found for: ${missing[*]}" >&2
   echo "Looked in: ${sources[*]}" >&2
-  echo "Build them with 'makepkg -s' in $REPO_ROOT/hyprland and $REPO_ROOT/remmina, or pass the package paths." >&2
+  echo "Build them with 'makepkg -sC' in $REPO_ROOT/hyprland and $REPO_ROOT/remmina, or pass the package paths." >&2
   exit 1
 fi
 
