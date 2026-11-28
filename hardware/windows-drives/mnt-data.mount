@@ -1,0 +1,8 @@
+[Unit]
+Description=Windows Data partition
+
+[Mount]
+What=/dev/disk/by-uuid/A0165C39165C12A0
+Where=/mnt/data
+Type=ntfs3
+Options=rw,uid=1000,gid=1000,dmask=022,fmask=133,nofail

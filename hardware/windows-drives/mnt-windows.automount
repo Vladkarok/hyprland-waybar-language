@@ -1,0 +1,9 @@
+[Unit]
+ConditionPathExists=/dev/disk/by-uuid/8430230C30230530
+Description=Windows system partition, read-only (mounted on first access)
+
+[Automount]
+Where=/mnt/windows
+
+[Install]
+WantedBy=local-fs.target

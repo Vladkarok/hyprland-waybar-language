@@ -454,6 +454,10 @@ done
 sudo modprobe kvmfr && sudo systemctl restart libvirtd
 ```
 
+#### `hardware/windows-drives/`
+
+systemd mount and automount units for the Windows NTFS partitions on the second NVMe: the system partition at `/mnt/windows` read-only, `Data` at `/mnt/data` read-write, both owned by uid 1000 and mounted with `ntfs3` on first access. Folio lists only mounted drives, so these two are pinned in `~/.config/gtk-3.0/bookmarks` instead. The units name the partitions by UUID and skip themselves when the disk is absent. Bootstrap step `hw-windows-drives` installs them to `/etc/systemd/system` and enables the automounts. Keep Windows Fast Startup off: a hibernated volume must not be written from Linux.
+
 ### `aur-packages.txt` and `repo-packages.txt`
 
 Package lists for a fresh install. `aur-packages.txt` is `pacman -Qm` without

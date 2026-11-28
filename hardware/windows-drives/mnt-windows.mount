@@ -1,0 +1,8 @@
+[Unit]
+Description=Windows system partition, read-only
+
+[Mount]
+What=/dev/disk/by-uuid/8430230C30230530
+Where=/mnt/windows
+Type=ntfs3
+Options=ro,uid=1000,gid=1000,dmask=022,fmask=133,nofail

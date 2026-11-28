@@ -38,6 +38,7 @@ STEPS=(
   "etc-sysctl|sudo||etc/sysctl.d/40-disable-ipv6.conf"
   "snapper|sudo||snapper config for /home and snapper-home.timer"
   "hw-looking-glass|sudo|hw|hardware/looking-glass: kvmfr, qemu.conf ACL, client launcher"
+  "hw-windows-drives|sudo|hw|hardware/windows-drives: automount the Windows NTFS partitions at /mnt/windows (ro) and /mnt/data"
   "hypr|||hypr/*.lua and hyprsunset.conf to ~/.config/hypr"
   "terminals|||alacritty, foot, ghostty, kitty configs"
   "shell|||zshrc, zsh_aliases, p10k.zsh and the zsh plugins they source"
@@ -449,6 +450,25 @@ step_hw_looking_glass() {
   [[ -x $BIN/looking-glass-client-b7-758 ]] ||
     note "Build the Looking Glass client into ~/.local/bin/looking-glass-client-b7-758 (README, hardware/looking-glass/)."
   note "hardware/looking-glass/win11.xml is a template: fill @DOMAIN_UUID@, @MAC_*@, @VIRTIO_WIN_ISO@ before 'virsh define'. Not copied."
+}
+
+step_hw_windows_drives() {
+  CHANGED=0
+  local d=$REPO/hardware/windows-drives u
+  for u in mnt-windows.mount mnt-windows.automount mnt-data.mount mnt-data.automount; do
+    place --sudo 644 "$d/$u" "/etc/systemd/system/$u"
+  done
+  if ((CHANGED)); then
+    run sudo systemctl daemon-reload
+    note "Changed mount options apply on the next mount (reboot, or unmount /mnt/windows and /mnt/data)."
+  fi
+  for u in mnt-windows.automount mnt-data.automount; do
+    if systemctl is-enabled --quiet "$u" 2>/dev/null; then
+      say "  unchanged  $u enabled"
+    else
+      run sudo systemctl enable --now "$u"
+    fi
+  done
 }
 
 step_hypr() {

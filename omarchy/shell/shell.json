@@ -115,5 +115,8 @@
       "id": "io.github.sirjul1337.lock-explorer"
     }
   ],
-  "version": 1
+  "version": 1,
+  "dock": {
+    "tiling": false
+  }
 }
