@@ -396,13 +396,12 @@ first (see `aur-packages.txt`).
 | `99-kvmfr.rules` | `/etc/udev/rules.d/99-kvmfr.rules` (`/dev/kvmfr0` to group `kvm`, mode 0660) | yes |
 | `qemu.conf.snippet` | append to `/etc/libvirt/qemu.conf` (adds `/dev/kvmfr0` to `cgroup_device_acl`) | yes |
 | `vfio.conf.disabled` | `/etc/modprobe.d/vfio.conf.disabled`, kept off; rename to `.conf` to bind the dGPU (`10de:28e0`) and its audio (`10de:22be`) to vfio-pci at boot | yes |
-| `85-vfio-entry` | `/etc/boot/hooks/post.d/` (limine-update hook: adds the `windows-vm-vfio` boot entry, which boots `omarchy_linux.efi` with the passthrough cmdline instead of a ~300 MB copy of it; works because Secure Boot is off) | yes |
 | `looking-glass-win11` | `~/.local/bin/` (client on `/dev/kvmfr0`, F12 as the escape key, raw mouse, auto-capture) | no |
 | `looking-glass-win11.desktop` | `~/.local/share/applications/` | no |
 | `looking-glass-client.desktop` | `~/.local/share/applications/` (hides the AUR client's entry) | no |
 | `win11.xml` | `virsh define` after filling the placeholders (below) | no |
 
-The hook reads its cmdline from `/etc/limine-entry-tool.d/90-vfio-profile.conf`, which is not in the repo because it names this disk's root PARTUUID. It holds `KERNEL_CMDLINE[windows-vm-vfio]+="..."` lines: the root/cryptdevice options from `/etc/default/limine`, then `intel_iommu=on iommu=pt vfio-pci.ids=10de:28e0,10de:22be supergfxd.mode=Vfio`, then the quiet-boot options. `/etc/default/limine` also has `MAX_SNAPSHOT_ENTRIES=3` (down from 5), because each snapshot entry keeps a ~300 MB UKI on the 2 GB ESP.
+`/etc/default/limine` has `MAX_SNAPSHOT_ENTRIES=3` (down from 5): each snapshot entry keeps a ~300 MB UKI on the 2 GB ESP.
 
 The AUR client (B7-8) does not talk to the host version in the VM, which is
 why its entry is hidden. `looking-glass-win11` runs a client built from
