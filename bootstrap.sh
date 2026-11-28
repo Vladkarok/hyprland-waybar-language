@@ -405,6 +405,7 @@ step_hw_looking_glass() {
   place --sudo 644 "$lg/kvmfr-modules-load.conf" /etc/modules-load.d/kvmfr.conf
   place --sudo 644 "$lg/99-kvmfr.rules" /etc/udev/rules.d/99-kvmfr.rules
   place --sudo 644 "$lg/vfio.conf.disabled" /etc/modprobe.d/vfio.conf.disabled
+  place --sudo 755 "$lg/85-vfio-entry" /etc/boot/hooks/post.d/85-vfio-entry
   ((CHANGED)) && sys=1
 
   local qconf=/etc/libvirt/qemu.conf
@@ -448,6 +449,8 @@ step_hw_looking_glass() {
   fi
   [[ -x $BIN/looking-glass-client-b7-758 ]] ||
     note "Build the Looking Glass client into ~/.local/bin/looking-glass-client-b7-758 (README, hardware/looking-glass/)."
+  [[ -f /etc/limine-entry-tool.d/90-vfio-profile.conf ]] ||
+    note "The windows-vm-vfio boot entry needs /etc/limine-entry-tool.d/90-vfio-profile.conf (README, hardware/looking-glass/)."
   note "hardware/looking-glass/win11.xml is a template: fill @DOMAIN_UUID@, @MAC_*@, @VIRTIO_WIN_ISO@ before 'virsh define'. Not copied."
 }
 

@@ -1,0 +1,56 @@
+#!/usr/bin/env bash
+# limine-update post hook: the "windows-vm-vfio" boot entry (RTX 4060 bound to
+# vfio-pci for the Windows VM).
+#
+# It boots the stock linux UKI with its own cmdline instead of a copy of it.
+# Secure Boot is off, so Limine's cmdline replaces the one built into the UKI,
+# and a second ~300 MB UKI does not fit on the 2 GB ESP once Omarchy's splash
+# put sway and Qt in the initramfs. The cmdline comes from
+# /etc/limine-entry-tool.d/90-vfio-profile.conf.
+
+set -euo pipefail
+
+conf=/boot/limine.conf
+uki=/EFI/Linux/omarchy_linux.efi
+profile=/etc/limine-entry-tool.d/90-vfio-profile.conf
+
+# The copy the old version of this hook made through limine-entry-tool --add-uki
+rm -f /boot/EFI/Linux/omarchy_windows-vm-vfio.efi
+
+[[ -f $conf && -f /boot$uki && -f $profile ]] || exit 0
+
+cmdline=$(grep -oP '^\s*KERNEL_CMDLINE\[windows-vm-vfio\]\+?="\K[^"]*' "$profile" | xargs)
+[[ -n $cmdline ]] || exit 0
+hash=$(b2sum "/boot$uki" | cut -d' ' -f1)
+
+tmp=$(mktemp /boot/.limine.conf.XXXXXX)
+trap 'rm -f "$tmp"' EXIT
+
+# Drop the old entry, then add this one after the //linux entry.
+awk -v uki="$uki" -v hash="$hash" -v cmdline="$cmdline" '
+  /^  \/\/windows-vm-vfio$/ { skip = 1; next }
+  skip && /^[[:space:]]*$/ { skip = 0; next }
+  skip && /^ *\/\// { skip = 0 }
+  skip && /^\// { skip = 0 }
+  skip { next }
+  /^  \/\/linux$/ { in_linux = 1 }
+  function entry() {
+    print "  //windows-vm-vfio"
+    print "  ### Added by /etc/boot/hooks/post.d/85-vfio-entry; shares the linux UKI"
+    print "  comment: RTX 4060 passthrough profile"
+    print "  comment: kernel-id=windows-vm-vfio "
+    print "  protocol: efi"
+    print "  path: boot():" uki "#" hash
+    print "  cmdline: " cmdline
+    print ""
+    in_linux = 0
+  }
+  in_linux && /^[[:space:]]*$/ { print; entry(); next }
+  { print }
+  END { if (in_linux) { print ""; entry() } }
+' "$conf" >"$tmp"
+
+if ! cmp -s "$tmp" "$conf"; then
+  chmod --reference="$conf" "$tmp"
+  mv -f "$tmp" "$conf"
+fi
