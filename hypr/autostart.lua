@@ -19,9 +19,20 @@ local chat_apps = {
 -- of everything after it. Only a real Hyprland start arms it, below.
 local pending = #chat_apps + 1
 
+-- But Omarchy itself can reload during startup (monitor-watch's modeless
+-- recovery, software rendering), which wipes the running chain mid-way: on
+-- 2026-11-28 only Telegram came up. So the chain marks itself in the instance's
+-- runtime dir while it runs, and a reload that finds the mark resumes it.
+local runtime = os.getenv("XDG_RUNTIME_DIR")
+local signature = os.getenv("HYPRLAND_INSTANCE_SIGNATURE")
+local marker = runtime and signature and (runtime .. "/hypr/" .. signature .. "/chat-autostart")
+
 local function launch_pending()
   local entry = chat_apps[pending]
   if not entry then
+    if marker then
+      os.remove(marker)
+    end
     return
   end
 
@@ -70,6 +81,24 @@ hl.on("window.open", function(window)
 end)
 
 hl.on("hyprland.start", function()
+  if marker then
+    io.open(marker, "w"):close()
+  end
   pending = 1
   launch_pending()
 end)
+
+-- A reload mid-chain: resume at the first app with no window yet.
+local resuming = marker and io.open(marker, "r")
+if resuming then
+  resuming:close()
+  local open = {}
+  for _, window in ipairs(hl.get_windows()) do
+    open[window.class] = true
+  end
+  pending = 1
+  while chat_apps[pending] and open[chat_apps[pending].class] do
+    pending = pending + 1
+  end
+  launch_pending()
+end
