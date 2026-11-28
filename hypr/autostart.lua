@@ -19,15 +19,18 @@ local chat_apps = {
 -- of everything after it. Only a real Hyprland start arms it, below.
 local pending = #chat_apps + 1
 
--- But Omarchy itself can reload during startup (monitor-watch's modeless
--- recovery, software rendering), which wipes the running chain mid-way: on
--- 2026-11-28 only Telegram came up. So the chain marks itself in the instance's
--- runtime dir while it runs, and a reload that finds the mark resumes it.
+-- But Omarchy itself reloads during startup (the titlebars plugin asks for a
+-- reload once it loads, since omarchy#20529; monitor-watch can add another),
+-- which wipes the running chain mid-way: on 2026-11-28 only Telegram came up.
+-- So the chain keeps a mark in the instance's runtime dir while it runs, holding
+-- the index of the app it last launched, and a reload that finds it resumes.
 local runtime = os.getenv("XDG_RUNTIME_DIR")
 local signature = os.getenv("HYPRLAND_INSTANCE_SIGNATURE")
 local marker = runtime and signature and (runtime .. "/hypr/" .. signature .. "/chat-autostart")
 
-local function launch_pending()
+-- already_launched: a resume found this app launched but not yet mapped, so
+-- only wait for its window; launching it again would start a second copy.
+local function launch_pending(already_launched)
   local entry = chat_apps[pending]
   if not entry then
     if marker then
@@ -37,7 +40,14 @@ local function launch_pending()
   end
 
   local launching = pending
-  hl.exec_cmd(o.launch(entry.app))
+  if not already_launched then
+    hl.exec_cmd(o.launch(entry.app))
+    if marker then
+      local file = io.open(marker, "w")
+      file:write(launching)
+      file:close()
+    end
+  end
 
   -- A crashed or never-mapping app would otherwise strand the whole chain.
   hl.timer(function()
@@ -88,17 +98,25 @@ hl.on("hyprland.start", function()
   launch_pending()
 end)
 
--- A reload mid-chain: resume at the first app with no window yet.
+-- A reload mid-chain: pick up at the app the mark says was launched last. Its
+-- window may have opened while the old Lua state was going away, so check for
+-- it, but trust only a positive answer: some config passes of a reload see an
+-- empty window list, and restarting the chain from that launched duplicates.
 local resuming = marker and io.open(marker, "r")
 if resuming then
+  local launched = tonumber(resuming:read("a"))
   resuming:close()
-  local open = {}
-  for _, window in ipairs(hl.get_windows()) do
-    open[window.class] = true
+  if launched and chat_apps[launched] then
+    pending = launched
+    for _, window in ipairs(hl.get_windows()) do
+      if window.class == chat_apps[launched].class then
+        pending = launched + 1
+        break
+      end
+    end
+    launch_pending(pending == launched)
+  else
+    pending = 1
+    launch_pending()
   end
-  pending = 1
-  while chat_apps[pending] and open[chat_apps[pending].class] do
-    pending = pending + 1
-  end
-  launch_pending()
 end
