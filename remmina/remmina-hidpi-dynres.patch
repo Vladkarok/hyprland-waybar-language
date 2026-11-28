@@ -88,15 +88,17 @@
  		*ox = (ix * rfi->scale_width) / remmina_plugin_service->protocol_plugin_get_width(gp);
  		*oy = (iy * rfi->scale_height) / remmina_plugin_service->protocol_plugin_get_height(gp);
  	} else {
-@@ -1485,6 +1511,15 @@
+@@ -1485,6 +1511,17 @@
  
  	surface = cairo_image_surface_create_for_data(data, CAIRO_FORMAT_ARGB32, pointer->width, pointer->height, cairo_format_stride_for_width(CAIRO_FORMAT_ARGB32, pointer->width));
  	cairo_surface_flush(surface);
 +	if (remmina_rdp_event_dynres_hidpi(rfi)) {
 +		/* The pointer bitmap is in remote (physical) pixels: hand it over at the
-+		 * display scale so GDK does not double it on screen. Hotspot is in surface pixels. */
++		 * display scale so GDK does not double it on screen. GDK takes the hotspot in
++		 * logical pixels and multiplies it by the device scale itself. */
 +		cairo_surface_set_device_scale(surface, rfi->hidpi_factor, rfi->hidpi_factor);
-+		((rfPointer *)ui->cursor.pointer)->cursor = gdk_cursor_new_from_surface(rfi->display, surface, pointer->xPos, pointer->yPos);
++		((rfPointer *)ui->cursor.pointer)->cursor = gdk_cursor_new_from_surface(rfi->display, surface,
++			(gdouble)pointer->xPos / rfi->hidpi_factor, (gdouble)pointer->yPos / rfi->hidpi_factor);
 +		cairo_surface_destroy(surface);
 +		free(data);
 +		return TRUE;
