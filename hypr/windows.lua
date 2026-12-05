@@ -63,6 +63,14 @@ o.window({ class = lastwar_class, title = [[Last War]] }, { workspace = "5 silen
 -- any launch with a smaller saved size no longer fits the 1280x776 slot.
 o.window({ class = lastwar_class, title = [[^(Last War-Survival Game)$]] }, { no_max_size = true })
 
+-- Ignore the game's own fullscreen requests. Wine asks for fullscreen whenever a
+-- window covers the whole monitor, and the tiled game does exactly that while
+-- the top bar is hidden -- or briefly gone during `omarchy restart shell`. The
+-- game then stayed fullscreen over the bar after it came back, until SUPER + F.
+-- SUPER + F still works. "maximize" is restated because this replaces Omarchy's
+-- global suppress_event = "maximize" rule (see default/hypr/apps/battlenet.lua).
+o.window({ class = lastwar_class, title = [[^(Last War-Survival Game)$]] }, { suppress_event = "fullscreen maximize" })
+
 -- The vendor launcher (Rust/Iced) maps before the game and respawns while it
 -- runs, so pin it to workspace 5 rather than letting it land on whatever
 -- workspace happens to be focused. Deliberately left floating: tiling it would
@@ -77,7 +85,14 @@ o.window({ class = lastwar_class }, { render_unfocused = true })
 o.window({ class = [[^(steam_app_.*)$]] }, { render_unfocused = true })
 
 o.window({ class = [[^(xclicker)$]] }, { workspace = "15 silent" })
-o.window({ class = lastwar_class, title = [[^$]] }, { workspace = "15 silent" })
+
+-- The empty-title auxiliary window (144x18) is Wine's system tray, owned by
+-- explorer.exe, not by the game. Since GE-Proton11-13 its class is
+-- "explorer.exe", so match that rather than lastwar_class. lastwar_class plus an
+-- empty title also caught the game's own message boxes: Wine shows the file
+-- dialog's "File does not exist" box with an empty caption, and sending it to
+-- workspace 15 left the modal box out of sight and the game looking frozen.
+o.window({ class = [[^(steam_proton|explorer\.exe)$]], title = [[^$]] }, { workspace = "15 silent" })
 
 -- Telegram's image viewer is a separate window with the SAME class as the chat
 -- window, so it inherits the group rule above and hijacks the group: fullscreen
