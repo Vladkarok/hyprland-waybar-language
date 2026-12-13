@@ -60,6 +60,11 @@ eval "$(fnm env --use-on-cd --shell zsh)"
 bindkey -e
 bindkey '^A' beginning-of-line
 bindkey '^E' end-of-line
+bindkey '^[[3~' delete-char          # Delete
+bindkey '^[[H'  beginning-of-line    # Home
+bindkey '^[[F'  end-of-line          # End
+bindkey '^[[1;5C' forward-word       # Ctrl+Right
+bindkey '^[[1;5D' backward-word      # Ctrl+Left
 
 # --- Prompt (keep last) -------------------------------------------------
 source ~/.oh-my-zsh/custom/themes/powerlevel10k/powerlevel10k.zsh-theme
